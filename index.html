@@ -166,6 +166,120 @@ body {
   color: #555;
   font-size: 0.75rem;
 }
+
+/* Clickable cards */
+.mockup-card {
+  cursor: pointer;
+}
+
+/* Modal overlay */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.92);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.modal-overlay.is-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-nav {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 1002;
+}
+.modal-nav .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: rgba(201,164,86,0.2);
+  color: #C9A456;
+  border: 1px solid rgba(201,164,86,0.4);
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.modal-nav .back-btn:hover {
+  background: rgba(201,164,86,0.35);
+  border-color: #C9A456;
+}
+
+.modal-view-wrapper {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--modal-rx, 0deg)) rotateY(var(--modal-ry, 0deg));
+  transition: transform 0.15s ease-out;
+  margin-top: 60px;
+}
+
+/* Enlarged views in modal (approx 1.5x) */
+.modal-overlay .view-1 {
+  width: 420px;
+  height: 594px;
+  transform: rotateY(-15deg) rotateX(5deg);
+}
+.modal-overlay .view-2-wrap {
+  transform: rotateX(12deg) rotateY(-8deg);
+}
+.modal-overlay .view-2-left, .modal-overlay .view-2-right {
+  width: 360px;
+  height: 510px;
+}
+.modal-overlay .view-3-left, .modal-overlay .view-3-right {
+  width: 300px;
+  height: 425px;
+}
+.modal-overlay .view-4 {
+  width: 390px;
+  height: 552px;
+  transform: rotateY(18deg) rotateX(4deg);
+}
+
+.modal-controls {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 1002;
+}
+.modal-controls label {
+  font-size: 0.8rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.modal-controls .sliders {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+.modal-controls .slider-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.modal-controls input[type="range"] {
+  width: 120px;
+  accent-color: #C9A456;
+}
+.modal-controls .slider-value {
+  min-width: 36px;
+  font-size: 0.85rem;
+  color: #C9A456;
+}
 </style>
 </head>
 <body>
@@ -225,6 +339,89 @@ body {
 
 <div class="surface-line"></div>
 <div class="footer">Leaflet design — Premium dark theme — Print-ready A4 landscape, folds to A5 portrait</div>
+
+<!-- Modal: enlarged view + rotate -->
+<div id="modal-overlay" class="modal-overlay" aria-hidden="true">
+  <nav class="modal-nav">
+    <button type="button" class="back-btn" id="modal-back" aria-label="Back to gallery">← Back to gallery</button>
+  </nav>
+  <div class="modal-view-wrapper" id="modal-view-wrapper">
+    <div id="modal-content"></div>
+  </div>
+  <div class="modal-controls">
+    <div class="sliders">
+      <div class="slider-group">
+        <label for="modal-rx">Tilt X</label>
+        <input type="range" id="modal-rx" min="-30" max="30" value="0">
+        <span class="slider-value" id="modal-rx-val">0°</span>
+      </div>
+      <div class="slider-group">
+        <label for="modal-ry">Tilt Y</label>
+        <input type="range" id="modal-ry" min="-30" max="30" value="0">
+        <span class="slider-value" id="modal-ry-val">0°</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var overlay = document.getElementById('modal-overlay');
+  var content = document.getElementById('modal-content');
+  var wrapper = document.getElementById('modal-view-wrapper');
+  var backBtn = document.getElementById('modal-back');
+  var rxInput = document.getElementById('modal-rx');
+  var ryInput = document.getElementById('modal-ry');
+  var rxVal = document.getElementById('modal-rx-val');
+  var ryVal = document.getElementById('modal-ry-val');
+
+  function openModal(card) {
+    var view = card.querySelector('.view-1, .view-2-wrap, .view-3-wrap, .view-4');
+    if (!view) return;
+    content.innerHTML = '';
+    var clone = view.cloneNode(true);
+    content.appendChild(clone);
+    rxInput.value = 0;
+    ryInput.value = 0;
+    rxVal.textContent = '0°';
+    ryVal.textContent = '0°';
+    wrapper.style.setProperty('--modal-rx', '0deg');
+    wrapper.style.setProperty('--modal-ry', '0deg');
+    overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    content.innerHTML = '';
+  }
+
+  function updateRotation() {
+    var rx = rxInput.value + 'deg';
+    var ry = ryInput.value + 'deg';
+    wrapper.style.setProperty('--modal-rx', rx);
+    wrapper.style.setProperty('--modal-ry', ry);
+    rxVal.textContent = rxInput.value + '°';
+    ryVal.textContent = ryInput.value + '°';
+  }
+
+  document.querySelectorAll('.mockup-card').forEach(function(card) {
+    card.addEventListener('click', function() { openModal(card); });
+  });
+  backBtn.addEventListener('click', closeModal);
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closeModal();
+  });
+  rxInput.addEventListener('input', updateRotation);
+  ryInput.addEventListener('input', updateRotation);
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && overlay.classList.contains('is-open')) closeModal();
+  });
+})();
+</script>
 
 </body>
 </html>
