@@ -1,0 +1,9 @@
+# Archive (source already extracted)
+*.tar.gz
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Optional: keep extracted folder out of git if you prefer only root files
+# leaflet-mockup/
